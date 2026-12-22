@@ -11,14 +11,14 @@
 3. **Register** tab: 7 rows. Tiles show open promises, revenue at risk ($450k on a fresh seed), on pace, and the next promise due. **Fix first** ranks the blockers by revenue at risk. Click any row for the detail view: why, ways to make it safe, a talk track to copy, and the history.
 4. Open epic **PKDEMO-1 "Single sign-on (SAML/OIDC)"** → apps button under the title → **Customer promises**. It shows "2 customers / $330k depend on this by …", a runway with a pin per customer, evidence chips, and **What if…**.
 5. **Check a promise** tab: customer Globex, epic Single sign-on, a date about 8 working days from today → **Not safe**, the projected finish, a Friday safe date, and the competing promises. Click **Log promise for safe date** → it scores On pace.
-6. **Rovo Chat** → choose agent *Promise Keeper* → "Can we promise SSO to Globex by <same date>?" The numbers match step 5 exactly. Then "Log it for the safe date", confirm, and the row appears in the Register.
+6. **Rovo Chat** → choose agent *Promise Keeper* → "Can we promise SSO to Globex by [the same date]?" The numbers match step 5 exactly. Then "Log it for the safe date", confirm, and the row appears in the Register.
 7. **Call notes:** **Call notes** tab → **Try an example** → **Find promises**. It finds two promises for Globex: SSO (Not safe, with the safe date) and audit log export (Safe), each with a log button. Paste your own notes the same way; Rovo does the same with "Find the promises in my call notes".
 8. **Engineering sign-off:** on the SSO epic panel each open promise shows **Awaiting sign-off** with **Accept** and **Can't commit**. Accept one: the Register's Engineering column turns green. If the forecast is already later than the promise (Umbrella Health), it asks you to confirm first. Click Can't commit on another, type a reason, Send: a comment on the epic @mentions the promise owner with the reason. The number of days waiting shows from day 2 and turns amber from day 5.
 9. **Customer stakes:** open the issue **Vendor security review** in PKDEMO → **Customer stakes** in the right-hand details. It says the issue blocks the SSO epic, with the dollars and customers, and its Fix-first rank. Open any SSO child issue to see the customers who depend on its epic.
 10. **Live slip:** on an open SSO child issue (for example PKDEMO-12), add the link "is blocked by" another open issue. Within about a minute Acme's promise turns **Will miss**, and one comment on the epic @mentions you with the reasons and the new safe date. Running the scan again does not post a duplicate.
 
 ## Conversation starters for the agent
-- "Can we promise SSO to Globex by <date>?"
+- "Can we promise SSO to Globex by [that date]?"
 - "What have we promised Acme?"
 - "Which promises are at risk?"
 - "Log a promise: Initech, audit log export, 20 Jan 2027, $40k"
