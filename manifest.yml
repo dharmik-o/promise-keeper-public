@@ -1,0 +1,223 @@
+app:
+  id: ari:cloud:ecosystem::app/53adf62d-b1ca-4181-b211-2b74e8991f57
+  runtime:
+    name: nodejs24.x
+  rovo:
+    tag: promkeep
+    description: Check if a customer promise is safe, log promises and list them per
+      customer.
+    keywords:
+      - commitments
+      - delivery-risk
+      - sales
+
+modules:
+  jira:globalPage:
+    - key: pk-global
+      resource: ui
+      resolver: { function: resolver-fn }
+      title: Promise Keeper
+      layout: native
+  jira:issuePanel:
+    - key: pk-epic-panel
+      resource: ui
+      resolver: { function: resolver-fn }
+      title: Customer promises
+      icon: resource:ui;icon.svg
+      displayConditions:
+        issueType: Epic
+  jira:issueContext:
+    - key: pk-issue-stakes
+      resource: ui
+      resolver: { function: resolver-fn }
+      title: Customer stakes
+      label: Customer stakes
+      displayConditions:
+        not:
+          issueType: Epic
+  sql:
+    - key: main
+      engine: mysql
+  scheduledTrigger:
+    - key: pk-daily-scan
+      function: scan-fn
+      interval: hour # keeps saved scores in step with live forecasts after a day change (NOTES 16 Dec)
+    - key: pk-privacy-report
+      function: privacy-fn
+      interval: week
+  trigger:
+    - key: pk-jira-events
+      function: events-fn
+      events:
+        - avi:jira:created:issuelink
+        - avi:jira:deleted:issuelink
+        - avi:jira:updated:issue
+  consumer:
+    - key: pk-work-consumer
+      queue: pk-work
+      function: work-fn
+  graph:connector:
+    - key: pk-connector
+      name: Promise Keeper
+      # shortcut: placeholder icon URLs, replace with hosted SVGs before the M0 connector check (VERIFY ON DAY 1)
+      icons:
+        light: https://example.com/promise-keeper-light.svg
+        dark: https://example.com/promise-keeper-dark.svg
+      objectTypes: [ atlassian:customer-org, atlassian:deal, atlassian:document ]
+      capabilities:
+        {
+          replicatesPermissions: false,
+          syncFidelity: append,
+          supportsIncrementalSync: false
+        }
+      datasource:
+        onConnectionChange: { function: connection-fn }
+  rovo:agent:
+    - key: promise-keeper
+      name: Promise Keeper
+      description: Checks whether a customer promise is safe and tracks promises
+        against Jira epics.
+      prompt: resource:agent-prompts;promise-keeper.txt
+      conversationStarters:
+        - Can we promise SSO to Globex by 20 January?
+        - What have we promised Acme?
+        - Which promises are at risk this quarter?
+        - Draft a talk track for the Umbrella SSO slip.
+        - Prep me for my call with Acme.
+        - Find the promises in my call notes. I'll paste them next.
+      actions: [ check_commitment, log_commitment, list_promises_for_customer ]
+      skills: [ promise-feasibility-check ]
+  rovo:skill:
+    - key: promise-feasibility-check
+      source: { dir: rovo/skills/promise-feasibility-check }
+      dependencies: { tools: [ check_commitment, log_commitment, list_promises_for_customer ] }
+  action:
+    - key: check_commitment
+      name: Check a customer commitment
+      function: action-check-fn
+      actionVerb: GET
+      description: Checks whether delivering a Jira epic by a promised date is safe
+        for a customer, and returns verdict, projected finish, safe date,
+        evidence and competing promises.
+      inputs:
+        customer:
+          {
+            title: Customer name,
+            type: string,
+            required: true,
+            description: Customer the promise is for
+          }
+        feature:
+          {
+            title: Feature or epic,
+            type: string,
+            required: false,
+            description: Epic key like PKDEMO-1 or words from the epic summary like SSO
+          }
+        promisedDate:
+          {
+            title: Promised date,
+            type: string,
+            required: true,
+            description: Date in YYYY-MM-DD format
+          }
+        value:
+          {
+            title: Value at stake in USD,
+            type: number,
+            required: false,
+            description: Deal or renewal value
+          }
+    - key: log_commitment
+      name: Log a customer commitment
+      function: action-log-fn
+      actionVerb: CREATE
+      description: Saves a confirmed customer promise linked to a Jira epic. Only call
+        after the user confirmed all details.
+      inputs:
+        customer:
+          {
+            title: Customer name,
+            type: string,
+            required: true,
+            description: Customer the promise is for
+          }
+        epicKey:
+          {
+            title: Epic key,
+            type: string,
+            required: true,
+            description: Jira epic key like PKDEMO-1
+          }
+        promisedDate:
+          {
+            title: Promised date,
+            type: string,
+            required: true,
+            description: YYYY-MM-DD
+          }
+        value:
+          {
+            title: Value at stake in USD,
+            type: number,
+            required: true,
+            description: Deal or renewal value
+          }
+        title:
+          {
+            title: What was promised,
+            type: string,
+            required: true,
+            description: Short description of the promised feature
+          }
+    - key: list_promises_for_customer
+      name: List promises for a customer
+      function: action-list-fn
+      actionVerb: GET
+      description: Lists all open promises for a customer with verdicts, dates and
+        values, plus talk tracks for any at risk.
+      inputs:
+        customer:
+          {
+            title: Customer name,
+            type: string,
+            required: true,
+            description: Customer name or part of it
+          }
+  function:
+    - { key: resolver-fn, handler: index.resolverHandler }
+    - { key: scan-fn, handler: index.dailyScan, timeoutSeconds: 900 }
+    - { key: privacy-fn, handler: index.weeklyPrivacyReport, timeoutSeconds: 900 }
+    - { key: events-fn, handler: index.onJiraEvent }
+    - { key: work-fn, handler: index.onWork, timeoutSeconds: 900 }
+    - { key: connection-fn, handler: index.onConnectionChange }
+    - { key: action-check-fn, handler: index.actionCheck }
+    - { key: action-log-fn, handler: index.actionLog }
+    - { key: action-list-fn, handler: index.actionList }
+
+resources:
+  - { key: ui, path: static/ui/dist }
+  - { key: agent-prompts, path: rovo/prompts }
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-configuration
+    - manage:servicedesk-customer
+    - read:servicedesk-request
+    - storage:app
+    - report:personal-data
+    - read:graph:issue:jira
+    - read:graph:project:jira
+    - read:graph:goal:atlassian
+    - read:graph:goal-update:atlassian
+    - read:graph:deployment:external
+    - read:graph:team:atlassian
+    - read:graph:user:atlassian
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+  content:
+    styles: [ 'unsafe-inline' ]
